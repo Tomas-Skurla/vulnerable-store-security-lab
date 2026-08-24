@@ -1,0 +1,30 @@
+# Never ship a host-compiled binary into the image — it must be built inside,
+# against the pinned toolchain, or the exploit offsets won't line up.
+store_v2
+
+# Runtime artifacts the program creates on disk (regenerated every run).
+orders/
+backups/
+receipts/
+store.log
+
+# Python / venv cruft.
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# VCS / editor.
+.git/
+.gitignore
+*.swp
+.DS_Store
+
+# Docker's own files don't need to be in the build context.
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# CI config need not be in the image build context.
+.github/
+# (ci_smoke.sh is intentionally NOT ignored — it runs inside the image.)

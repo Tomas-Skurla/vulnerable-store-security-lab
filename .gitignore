@@ -1,0 +1,19 @@
+# Compiled binary — rebuild with `bash build.sh` or `docker build`.
+store_v2
+
+# Runtime artifacts the program creates in its working directory.
+orders/
+backups/
+receipts/
+store.log
+orders.csv
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+*.swp

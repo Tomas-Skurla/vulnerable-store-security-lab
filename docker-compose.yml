@@ -1,0 +1,44 @@
+# Convenience wrapper around the Dockerfile for day-to-day lab work.
+#
+#   docker compose build          # build the image once
+#   docker compose run --rm lab   # get a shell; source is live-mounted
+#
+# Inside that shell:
+#   python3 exploit_sql_auth_bypass.py      # run any exploit
+#   bash finding_hardcoded_creds.sh         # the no-exploit finding
+#
+# The reverse-shell demo needs two shells in the SAME container:
+#   docker compose run --rm --service-ports lab   # shell A
+#   docker compose exec <container> bash          # shell B  (or: `docker exec -it`)
+# then `nc -lvnp 4444` in one and `python3 exploit_cmd_injection_revshell.py`
+# in the other (its HOST is already 127.0.0.1, which resolves within the container).
+
+services:
+  lab:
+    build: .
+    image: ict1-store-lab
+    # Live-mount the project over the baked-in copy so edits to store_v2.c OR the
+    # exploit scripts take effect immediately. Because the mount hides the binary
+    # that was compiled at image-build time, we recompile on every start — trivial
+    # for a 300-line C file — so the running binary always matches the mounted source.
+    volumes:
+      - .:/opt/lab
+    working_dir: /opt/lab
+    # Recompile from the (possibly edited) mounted source, then hand over an
+    # interactive shell.
+    command: ["bash", "-lc", "bash build.sh && exec bash"]
+    # Expose the reverse-shell listener port in case you want to catch the shell
+    # from the host instead of inside the container. Only bound when you pass
+    # --service-ports (as shown above).
+    #
+    # Bound to 127.0.0.1 deliberately. Docker publishes ports via a DNAT rule in
+    # nat/PREROUTING plus an accept rule in the filter FORWARD chain, so packets
+    # never traverse INPUT -- where a host firewall front-end such as ufw keeps
+    # its rules. A bare "4444:4444" would therefore be reachable from the LAN
+    # even with a default-deny host firewall active. This is a reverse-shell
+    # listener attached to a deliberately vulnerable binary; it has no business
+    # leaving the loopback interface.
+    ports:
+      - "127.0.0.1:4444:4444"
+    stdin_open: true   # docker run -i
+    tty: true          # docker run -t

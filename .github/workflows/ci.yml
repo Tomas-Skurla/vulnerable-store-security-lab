@@ -1,0 +1,34 @@
+name: CI
+
+# Build the lab image and prove every exploit still fires. Runs on pushes and PRs.
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lab:
+    # NOTE: `ubuntu-latest` here is the RUNNER — the throwaway VM that runs the
+    # Docker CLI. It's fine for it to float, because it only builds and launches
+    # the container; it does NOT compile store_v2. The compiler that matters is
+    # the one INSIDE the image, which is pinned to ubuntu:24.04 in the Dockerfile.
+    # So: latest runner (convenient, always patched) + pinned image (stable,
+    # calibrated offsets). Two different "ubuntu"s, two different right answers.
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Build the pinned lab image
+        # All build logic (deps, pwntools, `bash build.sh`) lives in the
+        # Dockerfile, so CI builds exactly what a student runs locally.
+        run: docker build -t ict1-store-lab .
+
+      - name: Run every exploit (smoke test)
+        # Executed inside the image so the exploits meet the same ubuntu:24.04
+        # toolchain the memory offsets were calibrated against. If a future base
+        # bump shifts those offsets, this step goes red instead of failing
+        # silently for students.
+        run: docker run --rm ict1-store-lab bash ci_smoke.sh
